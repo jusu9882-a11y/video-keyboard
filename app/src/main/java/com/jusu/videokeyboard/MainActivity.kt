@@ -10,6 +10,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import android.widget.ArrayAdapter
 import android.widget.Button
@@ -50,6 +51,9 @@ class MainActivity : Activity() {
         window.navigationBarColor = background
         window.decorView.systemUiVisibility = 0
 
+        val root = FrameLayout(this).apply {
+            setBackgroundColor(this@MainActivity.background)
+        }
         val shell = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(this@MainActivity.background)
@@ -64,8 +68,79 @@ class MainActivity : Activity() {
         shell.addView(buildBottomNavigation(), LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, dp(68)
         ))
-        setContentView(shell)
+        root.addView(shell, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+        setContentView(root)
         showTab(TAB_STUDIO)
+        showSplashOverlay(root)
+    }
+
+    /**
+     * A short branded opening overlay. It is deliberately separate from the
+     * app shell so the approved Studio/Backgrounds/Settings UI remains unchanged.
+     */
+    private fun showSplashOverlay(root: FrameLayout) {
+        val splash = FrameLayout(this).apply {
+            setBackgroundColor(background)
+            isClickable = true
+            isFocusable = true
+            contentDescription = "Video Keyboard. Powered by JUSU TECH TEAM"
+        }
+        val brand = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(28), dp(24), dp(28), dp(24))
+        }
+        val mark = TextView(this).apply {
+            text = "▶"
+            textSize = 38f
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            background = rounded(accent, 28)
+            elevation = dp(12).toFloat()
+        }
+        brand.addView(mark, LinearLayout.LayoutParams(dp(88), dp(88)).apply {
+            bottomMargin = dp(24)
+        })
+        brand.addView(TextView(this).apply {
+            text = "Video Keyboard"
+            textSize = 27f
+            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            setTextColor(foreground)
+            gravity = Gravity.CENTER
+        })
+        brand.addView(TextView(this).apply {
+            text = "POWERED BY"
+            textSize = 11f
+            letterSpacing = 0.22f
+            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            setTextColor(muted)
+            gravity = Gravity.CENTER
+            setPadding(0, dp(30), 0, dp(7))
+        })
+        brand.addView(TextView(this).apply {
+            text = "JUSU TECH TEAM"
+            textSize = 16f
+            letterSpacing = 0.12f
+            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            setTextColor(accent)
+            gravity = Gravity.CENTER
+        })
+        splash.addView(brand, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT,
+            Gravity.CENTER
+        ))
+        root.addView(splash, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+        splash.postDelayed({
+            splash.animate()
+                .alpha(0f)
+                .setDuration(350L)
+                .withEndAction { root.removeView(splash) }
+                .start()
+        }, 1250L)
     }
 
     private fun buildTopBar(): View {
