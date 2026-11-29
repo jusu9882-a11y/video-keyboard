@@ -22,6 +22,7 @@ class VideoKeyboardService : InputMethodService() {
 
         val video = PlayerView(this).apply {
             useController = false
+            setSurfaceType(PlayerView.SURFACE_TYPE_TEXTURE_VIEW)
             resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
             setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
             alpha = 1f
