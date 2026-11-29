@@ -88,12 +88,6 @@ class MainActivity : Activity() {
             isFocusable = true
             contentDescription = "Video Keyboard. Powered by JUSU TECH TEAM"
         }
-        val brand = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(dp(28), dp(24), dp(28), dp(24))
-        }
-        val emblem = FrameLayout(this)
         val halo = TextView(this).apply {
             text = "◌"
             textSize = 116f
@@ -101,44 +95,13 @@ class MainActivity : Activity() {
             setTextColor(accentColor)
             alpha = 0.82f
         }
-        emblem.addView(halo, FrameLayout.LayoutParams(dp(142), dp(142), Gravity.CENTER))
-        val mark = ImageView(this).apply {
-            setImageResource(R.drawable.ic_video_keyboard)
+        splash.addView(halo, FrameLayout.LayoutParams(dp(150), dp(150), Gravity.CENTER))
+        val brand = ImageView(this).apply {
+            setImageResource(R.drawable.video_keyboard_brand)
             scaleType = ImageView.ScaleType.FIT_CENTER
-            contentDescription = "Video Keyboard app logo"
+            contentDescription = "Video Keyboard, powered by JUSU TECH TEAM"
         }
-        emblem.addView(mark, FrameLayout.LayoutParams(dp(104), dp(104), Gravity.CENTER))
-        brand.addView(emblem, LinearLayout.LayoutParams(dp(150), dp(150)).apply {
-            bottomMargin = dp(18)
-        })
-        brand.addView(TextView(this).apply {
-            text = "Video Keyboard"
-            textSize = 27f
-            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-            setTextColor(textPrimaryColor)
-            gravity = Gravity.CENTER
-        })
-        brand.addView(TextView(this).apply {
-            text = "POWERED BY"
-            textSize = 11f
-            letterSpacing = 0.22f
-            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-            setTextColor(textMutedColor)
-            gravity = Gravity.CENTER
-            setPadding(0, dp(26), 0, dp(7))
-        })
-        brand.addView(TextView(this).apply {
-            text = "JUSU TECH TEAM"
-            textSize = 16f
-            letterSpacing = 0.12f
-            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-            setTextColor(accentColor)
-            gravity = Gravity.CENTER
-        })
-        splash.addView(brand, FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT,
-            Gravity.CENTER
-        ))
+        splash.addView(brand, FrameLayout.LayoutParams(dp(340), dp(340), Gravity.CENTER))
         root.addView(splash, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
         ))
@@ -151,11 +114,13 @@ class MainActivity : Activity() {
                         .setInterpolator(android.view.animation.LinearInterpolator()).start()
                 }
             }.start()
-        mark.animate().scaleX(1.09f).scaleY(1.09f).setDuration(720L)
+        brand.scaleX = 0.94f
+        brand.scaleY = 0.94f
+        brand.animate().scaleX(1.04f).scaleY(1.04f).setDuration(1200L)
             .setInterpolator(android.view.animation.AccelerateDecelerateInterpolator())
             .withEndAction {
-                if (mark.parent != null) {
-                    mark.animate().scaleX(1f).scaleY(1f).setDuration(720L)
+                if (brand.parent != null) {
+                    brand.animate().scaleX(0.98f).scaleY(0.98f).setDuration(1200L)
                         .setInterpolator(android.view.animation.AccelerateDecelerateInterpolator()).start()
                 }
             }.start()
