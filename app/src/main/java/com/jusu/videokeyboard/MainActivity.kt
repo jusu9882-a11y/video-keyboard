@@ -33,6 +33,7 @@ class MainActivity : Activity() {
     private lateinit var pageHost: FrameLayout
     private lateinit var status: TextView
     private lateinit var videoStatus: TextView
+    private lateinit var onlineVideoUrl: EditText
     private lateinit var lowMessage: EditText
     private lateinit var chargingMessage: EditText
     private lateinit var fullMessage: EditText
@@ -342,17 +343,45 @@ class MainActivity : Activity() {
         page.addView(heading("Backgrounds", "Put your own video behind the keys"))
         page.addView(card {
             addView(label("CURRENT BACKGROUND", 11, textMutedColor, true))
-            val saved = getSharedPreferences(PREFS, MODE_PRIVATE).getString(KEY_VIDEO_URI, null)
-            videoStatus = label(if (saved == null) "No video selected yet" else "A video background is saved", 16, textPrimaryColor, true)
+            val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
+            val saved = prefs.getString(KEY_VIDEO_URI, null)
+            val online = prefs.getString(KEY_VIDEO_URL, null)
+            videoStatus = label(
+                when {
+                    !online.isNullOrBlank() -> "Online video background selected"
+                    !saved.isNullOrBlank() -> "Offline video background selected"
+                    else -> "No video selected yet"
+                }, 16, textPrimaryColor, true
+            )
             addView(videoStatus)
-            addView(label("Choose a video from your device. The keyboard loops it silently beneath the 3D keycaps.", 13, textMutedColor))
-            addView(primaryButton("Choose offline video") { openVideoPicker() })
+            addView(label("OFFLINE VIDEO", 11, textMutedColor, true))
+            addView(label("Choose a video stored on your device. It loops silently beneath the 3D keycaps.", 13, textMutedColor))
+            addView(primaryButton("Choose offline video") {
+                prefs.edit().remove(KEY_VIDEO_URL).apply()
+                openVideoPicker()
+            })
+            addView(label("ONLINE VIDEO", 11, textMutedColor, true).apply {
+                setPadding(0, dp(18), 0, dp(4))
+            })
+            addView(label("Paste a direct HTTPS video address. MP4 and HLS (.m3u8) streams are supported; ordinary webpage links such as YouTube watch pages are not direct video URLs.", 13, textMutedColor))
+            onlineVideoUrl = messageField(prefs.getString(KEY_VIDEO_URL, "") ?: "").apply {
+                hint = "https://example.com/video.mp4"
+                minLines = 1
+                maxLines = 2
+                inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI
+            }
+            addView(onlineVideoUrl)
+            addView(primaryButton("Use online video") { saveOnlineVideo() })
+            addView(secondaryButton("Clear video background") {
+                prefs.edit().remove(KEY_VIDEO_URI).remove(KEY_VIDEO_URL).apply()
+                videoStatus.text = "No video selected yet"
+                status.text = "Video background cleared."
+            })
         })
         page.addView(card {
             addView(label("VIDEO GUIDELINES", 11, textMutedColor, true))
             addView(label("• Short looping clips work best\n• Landscape or portrait videos are supported\n• Video audio is muted while typing\n• You can replace the video whenever you like", 13, textPrimaryColor))
         })
-        page.addView(label("Online video backgrounds are not yet exposed in this build; this screen currently manages local videos.", 12, textMutedColor))
         status = label("", 12, accentColor)
         page.addView(status)
         return pageScroll(page)
@@ -501,6 +530,21 @@ class MainActivity : Activity() {
             .apply()
     }
 
+    private fun saveOnlineVideo() {
+        val raw = onlineVideoUrl.text.toString().trim()
+        val uri = runCatching { Uri.parse(raw) }.getOrNull()
+        if (uri == null || uri.scheme != "https" || uri.host.isNullOrBlank()) {
+            status.text = "Enter a valid direct HTTPS video URL."
+            return
+        }
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+            .putString(KEY_VIDEO_URL, uri.toString())
+            .remove(KEY_VIDEO_URI)
+            .apply()
+        videoStatus.text = "Online video background selected"
+        status.text = "Online video saved. Reopen the keyboard while connected to the internet."
+    }
+
     private fun openVideoPicker() {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
@@ -518,7 +562,7 @@ class MainActivity : Activity() {
             try {
                 contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
             } catch (_: SecurityException) { }
-            getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_VIDEO_URI, uri.toString()).apply()
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_VIDEO_URI, uri.toString()).remove(KEY_VIDEO_URL).apply()
             showTab(TAB_BACKGROUNDS)
             status.text = "Video background saved."
         }
@@ -527,6 +571,7 @@ class MainActivity : Activity() {
     companion object {
         const val PREFS = "video_keyboard"
         const val KEY_VIDEO_URI = "video_uri"
+        const val KEY_VIDEO_URL = "video_url"
         const val REQUEST_VIDEO = 41
         const val KEY_3D_STYLE = "3d_key_style"
         const val KEY_3D_DEPTH = "3d_key_depth"
