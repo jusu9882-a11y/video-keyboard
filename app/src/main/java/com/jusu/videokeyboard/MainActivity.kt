@@ -124,7 +124,7 @@ class MainActivity : Activity() {
             textSize = 16f
             letterSpacing = 0.12f
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-            setTextColor(accent)
+            setTextColor(accentColor)
             gravity = Gravity.CENTER
         })
         splash.addView(brand, FrameLayout.LayoutParams(
@@ -211,7 +211,7 @@ class MainActivity : Activity() {
         currentTab = tab
         navItems.forEach { (name, view) ->
             val selected = name == tab
-            view.setTextColor(if (selected) accent else textMutedColor)
+            view.setTextColor(if (selected) accentColor else textMutedColor)
             view.typeface = Typeface.create("sans-serif-medium", if (selected) Typeface.BOLD else Typeface.NORMAL)
             view.background = if (selected) rounded(Color.rgb(21, 54, 82), 14) else null
         }
@@ -241,7 +241,7 @@ class MainActivity : Activity() {
         val page = pageColumn()
         page.addView(heading("Keyboard Studio", "Design your keyboard experience"))
         page.addView(card {
-            addView(label("YOUR KEYBOARD", 11, muted, true))
+            addView(label("YOUR KEYBOARD", 11, textMutedColor, true))
             addView(TextView(this@MainActivity).apply {
                 text = "3D Floating Keys"
                 textSize = 22f
@@ -270,7 +270,7 @@ class MainActivity : Activity() {
                 textSize = 12f
                 gravity = Gravity.CENTER
                 setTextColor(if (selected == value) Color.WHITE else textMutedColor)
-                background = rounded(if (selected == value) Color.rgb(0, 91, 142) else surfaceRaised, 14)
+                background = rounded(if (selected == value) Color.rgb(0, 91, 142) else raisedSurfaceColor, 14)
                 setPadding(dp(5), dp(15), dp(5), dp(15))
                 isClickable = true
                 isFocusable = true
@@ -286,10 +286,10 @@ class MainActivity : Activity() {
         }
         page.addView(styleRow)
         page.addView(card {
-            addView(label("KEY DEPTH", 11, muted, true))
+            addView(label("KEY DEPTH", 11, textMutedColor, true))
             val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
             val depthValue = prefs.getInt(KEY_3D_DEPTH, 9).coerceIn(3, 18)
-            val depthText = label("Depth: $depthValue", 15, foreground, true)
+            val depthText = label("Depth: $depthValue", 15, textPrimaryColor, true)
             addView(depthText)
             addView(SeekBar(this@MainActivity).apply {
                 max = 15
@@ -310,7 +310,7 @@ class MainActivity : Activity() {
             })
         })
         page.addView(label("Your settings are saved automatically. Reopen the keyboard after changing its finish or depth.", 12, muted))
-        status = label("", 12, accent)
+        status = label("", 12, accentColor)
         page.addView(status)
         return pageScroll(page)
     }
@@ -319,19 +319,19 @@ class MainActivity : Activity() {
         val page = pageColumn()
         page.addView(heading("Backgrounds", "Put your own video behind the keys"))
         page.addView(card {
-            addView(label("CURRENT BACKGROUND", 11, muted, true))
+            addView(label("CURRENT BACKGROUND", 11, textMutedColor, true))
             val saved = getSharedPreferences(PREFS, MODE_PRIVATE).getString(KEY_VIDEO_URI, null)
-            videoStatus = label(if (saved == null) "No video selected yet" else "A video background is saved", 16, foreground, true)
+            videoStatus = label(if (saved == null) "No video selected yet" else "A video background is saved", 16, textPrimaryColor, true)
             addView(videoStatus)
             addView(label("Choose a video from your device. The keyboard loops it silently beneath the 3D keycaps.", 13, muted))
             addView(primaryButton("Choose offline video") { openVideoPicker() })
         })
         page.addView(card {
-            addView(label("VIDEO GUIDELINES", 11, muted, true))
-            addView(label("• Short looping clips work best\n• Landscape or portrait videos are supported\n• Video audio is muted while typing\n• You can replace the video whenever you like", 13, foreground))
+            addView(label("VIDEO GUIDELINES", 11, textMutedColor, true))
+            addView(label("• Short looping clips work best\n• Landscape or portrait videos are supported\n• Video audio is muted while typing\n• You can replace the video whenever you like", 13, textPrimaryColor))
         })
         page.addView(label("Online video backgrounds are not yet exposed in this build; this screen currently manages local videos.", 12, muted))
-        status = label("", 12, accent)
+        status = label("", 12, accentColor)
         page.addView(status)
         return pageScroll(page)
     }
@@ -340,15 +340,15 @@ class MainActivity : Activity() {
         val page = pageColumn()
         page.addView(heading("Settings", "Keyboard and battery assistant preferences"))
         page.addView(card {
-            addView(label("BATTERY VOICE ASSISTANT", 11, muted, true))
+            addView(label("BATTERY VOICE ASSISTANT", 11, textMutedColor, true))
             addView(label("Customize the spoken alerts. Monitoring runs as a foreground service when started.", 13, muted))
-            addView(label("Low battery message · 20% or below", 12, foreground, true))
+            addView(label("Low battery message · 20% or below", 12, textPrimaryColor, true))
             lowMessage = messageField(getSavedMessage(KEY_LOW_MESSAGE, DEFAULT_LOW_MESSAGE))
             addView(lowMessage)
-            addView(label("Charger connected", 12, foreground, true))
+            addView(label("Charger connected", 12, textPrimaryColor, true))
             chargingMessage = messageField(getSavedMessage(KEY_CHARGING_MESSAGE, DEFAULT_CHARGING_MESSAGE))
             addView(chargingMessage)
-            addView(label("Fully charged · repeats every 5 seconds until unplugged", 12, foreground, true))
+            addView(label("Fully charged · repeats every 5 seconds until unplugged", 12, textPrimaryColor, true))
             fullMessage = messageField(getSavedMessage(KEY_FULL_MESSAGE, DEFAULT_FULL_MESSAGE))
             addView(fullMessage)
             addView(secondaryButton("Save voice messages") {
@@ -366,11 +366,11 @@ class MainActivity : Activity() {
                 status.text = "Battery Voice Assistant stopped."
             })
         })
-        status = label("", 12, accent)
+        status = label("", 12, accentColor)
         page.addView(status)
         page.addView(card {
-            addView(label("ABOUT VIDEO KEYBOARD", 11, muted, true))
-            addView(label("A video-backed Android keyboard with customizable 3D keycaps. No AI writing assistant.", 13, foreground))
+            addView(label("ABOUT VIDEO KEYBOARD", 11, textMutedColor, true))
+            addView(label("A video-backed Android keyboard with customizable 3D keycaps. No AI writing assistant.", 13, textPrimaryColor))
         })
         return pageScroll(page)
     }
@@ -412,7 +412,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun label(value: String, size: Int = 14, color: Int = foreground, bold: Boolean = false): TextView =
+    private fun label(value: String, size: Int = 14, color: Int = textPrimaryColor, bold: Boolean = false): TextView =
         TextView(this).apply {
             text = value
             textSize = size.toFloat()
@@ -449,7 +449,7 @@ class MainActivity : Activity() {
         setText(value)
         textSize = 14f
         setTextColor(textPrimaryColor)
-        setHintTextColor(muted)
+        setHintTextColor(textMutedColor)
         minLines = 2
         maxLines = 4
         setSingleLine(false)
