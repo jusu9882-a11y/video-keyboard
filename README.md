@@ -47,3 +47,7 @@ The optional Battery Voice Assistant runs as a user-started foreground service a
 - Use **Start Battery Voice Assistant** to enable monitoring and **Stop Battery Voice Assistant** to stop it. The ongoing notification indicates that monitoring is active.
 
 Android may restrict background services or speech availability according to device and battery settings. Device-level testing is required to confirm behavior on each manufacturer's Android build.
+
+## Branded splash screen
+
+On launch, Video Keyboard displays a brief dark navy and cyan opening screen with the message **POWERED BY JUSU TECH TEAM**, then fades into the existing three-tab interface. The Studio, Backgrounds, and Settings layout is unchanged.
