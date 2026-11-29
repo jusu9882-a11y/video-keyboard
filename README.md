@@ -14,8 +14,14 @@ An Android IME that renders a looping video as the keyboard surface, with the ke
 - A layered keyboard surface: video renderer underneath a transparent key layer
 - Android document picker for user-selected local videos
 
+## 3D Floating Keys
+
+The keyboard now draws raised 3D keycaps directly on its Canvas layer, with extruded side faces, shaded top surfaces, edge highlights, and a press-down animation. The video remains on the TextureView beneath the key layer. Four selectable materials are provided: Mechanical 3D, Glass 3D, Neon 3D, and Soft 3D. The app also exposes a key-depth control. After changing material or depth, reopen the keyboard so the IME view reloads the saved settings.
+
+The 3D effect is rendered geometry rather than a static keyboard image. Actual appearance and touch feel should still be checked on physical devices at different screen sizes and refresh rates.
+
 ## Status
-Initial repository scaffold. Features are implemented incrementally and must pass Android build/device verification before being described as complete.
+The 3D keycap renderer and its settings are implemented in source. CI build verification and physical-device verification are tracked separately; do not treat a successful build as proof of device-level visual quality.
 
 ## Build
 Open this project in Android Studio with a compatible Android SDK, or use Gradle:
