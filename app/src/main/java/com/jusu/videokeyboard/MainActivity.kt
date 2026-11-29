@@ -16,6 +16,7 @@ import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.SeekBar
@@ -77,8 +78,7 @@ class MainActivity : Activity() {
     }
 
     /**
-     * A short branded opening overlay. It is deliberately separate from the
-     * app shell so the approved Studio/Backgrounds/Settings UI remains unchanged.
+     * Five-second animated brand reveal, kept separate from the approved app shell.
      */
     private fun showSplashOverlay(root: FrameLayout) {
         val splash = FrameLayout(this).apply {
@@ -92,16 +92,23 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             setPadding(dp(28), dp(24), dp(28), dp(24))
         }
-        val mark = TextView(this).apply {
-            text = "▶"
-            textSize = 38f
+        val emblem = FrameLayout(this)
+        val halo = TextView(this).apply {
+            text = "◌"
+            textSize = 116f
             gravity = Gravity.CENTER
-            setTextColor(Color.WHITE)
-            background = rounded(accentColor, 28)
-            elevation = dp(12).toFloat()
+            setTextColor(accentColor)
+            alpha = 0.82f
         }
-        brand.addView(mark, LinearLayout.LayoutParams(dp(88), dp(88)).apply {
-            bottomMargin = dp(24)
+        emblem.addView(halo, FrameLayout.LayoutParams(dp(142), dp(142), Gravity.CENTER))
+        val mark = ImageView(this).apply {
+            setImageResource(R.drawable.ic_video_keyboard)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            contentDescription = "Video Keyboard app logo"
+        }
+        emblem.addView(mark, FrameLayout.LayoutParams(dp(104), dp(104), Gravity.CENTER))
+        brand.addView(emblem, LinearLayout.LayoutParams(dp(150), dp(150)).apply {
+            bottomMargin = dp(18)
         })
         brand.addView(TextView(this).apply {
             text = "Video Keyboard"
@@ -117,7 +124,7 @@ class MainActivity : Activity() {
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
             setTextColor(textMutedColor)
             gravity = Gravity.CENTER
-            setPadding(0, dp(30), 0, dp(7))
+            setPadding(0, dp(26), 0, dp(7))
         })
         brand.addView(TextView(this).apply {
             text = "JUSU TECH TEAM"
@@ -134,13 +141,28 @@ class MainActivity : Activity() {
         root.addView(splash, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
         ))
+
+        halo.animate().rotation(360f).setDuration(2200L)
+            .setInterpolator(android.view.animation.LinearInterpolator()).withEndAction {
+                if (halo.parent != null) {
+                    halo.rotation = 0f
+                    halo.animate().rotation(360f).setDuration(2200L)
+                        .setInterpolator(android.view.animation.LinearInterpolator()).start()
+                }
+            }.start()
+        mark.animate().scaleX(1.09f).scaleY(1.09f).setDuration(720L)
+            .setInterpolator(android.view.animation.AccelerateDecelerateInterpolator())
+            .withEndAction {
+                if (mark.parent != null) {
+                    mark.animate().scaleX(1f).scaleY(1f).setDuration(720L)
+                        .setInterpolator(android.view.animation.AccelerateDecelerateInterpolator()).start()
+                }
+            }.start()
+
         splash.postDelayed({
-            splash.animate()
-                .alpha(0f)
-                .setDuration(350L)
-                .withEndAction { root.removeView(splash) }
-                .start()
-        }, 1250L)
+            splash.animate().alpha(0f).setDuration(450L)
+                .withEndAction { root.removeView(splash) }.start()
+        }, 4550L)
     }
 
     private fun buildTopBar(): View {
