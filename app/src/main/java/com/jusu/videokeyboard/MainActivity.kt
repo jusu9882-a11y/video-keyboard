@@ -7,10 +7,13 @@ import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
 import android.view.inputmethod.InputMethodManager
+import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.SeekBar
+import android.widget.Spinner
 import android.widget.TextView
 
 class MainActivity : Activity() {
@@ -28,7 +31,7 @@ class MainActivity : Activity() {
             setPadding(24, 24, 24, 24)
         }
         status = TextView(this).apply {
-            text = "Choose a video for your keyboard background. You can also enable spoken battery alerts below."
+            text = "Choose a video for your keyboard background. Customize its 3D keycaps and optional spoken battery alerts below."
             textSize = 16f
             gravity = Gravity.CENTER
         }
@@ -53,6 +56,47 @@ class MainActivity : Activity() {
         root.addView(status)
         root.addView(choose)
         root.addView(enable)
+        root.addView(sectionTitle("3D Floating Keys"))
+        root.addView(label("Keycap material"))
+        val styles = listOf("Mechanical 3D", "Glass 3D", "Neon 3D", "Soft 3D")
+        val styleValues = listOf(
+            KeyboardKeysView.STYLE_MECHANICAL,
+            KeyboardKeysView.STYLE_GLASS,
+            KeyboardKeysView.STYLE_NEON,
+            KeyboardKeysView.STYLE_SOFT
+        )
+        val styleSpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, styles)
+            val selected = styleValues.indexOf(prefs.getString(KEY_3D_STYLE, KeyboardKeysView.STYLE_MECHANICAL))
+            setSelection(selected.coerceAtLeast(0))
+            onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+                override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+                override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
+                    prefs.edit().putString(KEY_3D_STYLE, styleValues[position]).apply()
+                    status.text = "3D style saved. Reopen the keyboard to apply the new material."
+                }
+            }
+        }
+        root.addView(styleSpinner)
+        root.addView(label("3D key height"))
+        val depthLabel = label("Key depth: ${prefs.getInt(KEY_3D_DEPTH, 9)}")
+        root.addView(depthLabel)
+        root.addView(SeekBar(this).apply {
+            max = 15
+            progress = (prefs.getInt(KEY_3D_DEPTH, 9) - 3).coerceIn(0, 15)
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                    val value = progress + 3
+                    depthLabel.text = "Key depth: $value"
+                    if (fromUser) prefs.edit().putInt(KEY_3D_DEPTH, value).apply()
+                }
+                override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+                override fun onStopTrackingTouch(seekBar: SeekBar?) {
+                    status.text = "3D depth saved. Reopen the keyboard to apply the new height."
+                }
+            })
+        })
+
         root.addView(sectionTitle("Battery Voice Assistant"))
         root.addView(label("Low battery message (default: 20% or lower)"))
         lowMessage = messageField(prefs.getString(KEY_LOW_MESSAGE, DEFAULT_LOW_MESSAGE)!!)
@@ -139,6 +183,8 @@ class MainActivity : Activity() {
         const val PREFS = "video_keyboard"
         const val KEY_VIDEO_URI = "video_uri"
         const val REQUEST_VIDEO = 41
+        const val KEY_3D_STYLE = "3d_key_style"
+        const val KEY_3D_DEPTH = "3d_key_depth"
         const val KEY_LOW_MESSAGE = "battery_low_message"
         const val KEY_CHARGING_MESSAGE = "battery_charging_message"
         const val KEY_FULL_MESSAGE = "battery_full_message"
