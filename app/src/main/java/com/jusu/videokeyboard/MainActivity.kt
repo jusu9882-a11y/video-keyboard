@@ -102,7 +102,7 @@ class MainActivity : Activity() {
         }
         emblem.addView(halo, FrameLayout.LayoutParams(dp(142), dp(142), Gravity.CENTER))
         val mark = ImageView(this).apply {
-            setImageResource(R.drawable.ic_video_keyboard)
+            setImageResource(R.drawable.video_keyboard_brand)
             scaleType = ImageView.ScaleType.FIT_CENTER
             contentDescription = "Video Keyboard app logo"
         }
