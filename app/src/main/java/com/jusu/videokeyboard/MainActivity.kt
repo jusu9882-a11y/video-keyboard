@@ -249,7 +249,7 @@ class MainActivity : Activity() {
                 setTextColor(textPrimaryColor)
                 setPadding(0, dp(5), 0, dp(3))
             })
-            addView(label("Raised keycaps • tactile press animation • video beneath", 13, muted))
+            addView(label("Raised keycaps • tactile press animation • video beneath", 13, textMutedColor))
             addView(primaryButton("Enable / switch keyboard") {
                 (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker()
             })
@@ -309,7 +309,7 @@ class MainActivity : Activity() {
                 })
             })
         })
-        page.addView(label("Your settings are saved automatically. Reopen the keyboard after changing its finish or depth.", 12, muted))
+        page.addView(label("Your settings are saved automatically. Reopen the keyboard after changing its finish or depth.", 12, textMutedColor))
         status = label("", 12, accentColor)
         page.addView(status)
         return pageScroll(page)
@@ -323,14 +323,14 @@ class MainActivity : Activity() {
             val saved = getSharedPreferences(PREFS, MODE_PRIVATE).getString(KEY_VIDEO_URI, null)
             videoStatus = label(if (saved == null) "No video selected yet" else "A video background is saved", 16, textPrimaryColor, true)
             addView(videoStatus)
-            addView(label("Choose a video from your device. The keyboard loops it silently beneath the 3D keycaps.", 13, muted))
+            addView(label("Choose a video from your device. The keyboard loops it silently beneath the 3D keycaps.", 13, textMutedColor))
             addView(primaryButton("Choose offline video") { openVideoPicker() })
         })
         page.addView(card {
             addView(label("VIDEO GUIDELINES", 11, textMutedColor, true))
             addView(label("• Short looping clips work best\n• Landscape or portrait videos are supported\n• Video audio is muted while typing\n• You can replace the video whenever you like", 13, textPrimaryColor))
         })
-        page.addView(label("Online video backgrounds are not yet exposed in this build; this screen currently manages local videos.", 12, muted))
+        page.addView(label("Online video backgrounds are not yet exposed in this build; this screen currently manages local videos.", 12, textMutedColor))
         status = label("", 12, accentColor)
         page.addView(status)
         return pageScroll(page)
@@ -341,7 +341,7 @@ class MainActivity : Activity() {
         page.addView(heading("Settings", "Keyboard and battery assistant preferences"))
         page.addView(card {
             addView(label("BATTERY VOICE ASSISTANT", 11, textMutedColor, true))
-            addView(label("Customize the spoken alerts. Monitoring runs as a foreground service when started.", 13, muted))
+            addView(label("Customize the spoken alerts. Monitoring runs as a foreground service when started.", 13, textMutedColor))
             addView(label("Low battery message · 20% or below", 12, textPrimaryColor, true))
             lowMessage = messageField(getSavedMessage(KEY_LOW_MESSAGE, DEFAULT_LOW_MESSAGE))
             addView(lowMessage)
@@ -386,7 +386,7 @@ class MainActivity : Activity() {
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
             setTextColor(textPrimaryColor)
         })
-        group.addView(label(subtitle, 13, muted))
+        group.addView(label(subtitle, 13, textMutedColor))
         return group
     }
 
