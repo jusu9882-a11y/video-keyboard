@@ -22,6 +22,7 @@ class BatteryVoiceService : Service(), TextToSpeech.OnInitListener {
     private var full = false
     private var lowAlertSent = false
     private var initializedBatteryState = false
+    private var pendingSpeech: String? = null
     private var receiverRegistered = false
     private val handler = Handler(Looper.getMainLooper())
 
@@ -125,6 +126,8 @@ class BatteryVoiceService : Service(), TextToSpeech.OnInitListener {
             .getString(key, fallback)?.trim().orEmpty().ifEmpty { fallback }
         if (ttsReady) {
             tts?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "battery_voice_$key")
+        } else {
+            pendingSpeech = message
         }
     }
 
@@ -133,6 +136,10 @@ class BatteryVoiceService : Service(), TextToSpeech.OnInitListener {
             val languageResult = tts?.setLanguage(Locale.getDefault())
             ttsReady = languageResult != TextToSpeech.LANG_MISSING_DATA &&
                 languageResult != TextToSpeech.LANG_NOT_SUPPORTED
+            if (ttsReady) {
+                pendingSpeech?.let { tts?.speak(it, TextToSpeech.QUEUE_FLUSH, null, "battery_voice_pending") }
+                pendingSpeech = null
+            }
         }
     }
 
