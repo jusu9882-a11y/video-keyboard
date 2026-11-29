@@ -3,139 +3,396 @@ package com.jusu.videokeyboard
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
+import android.view.View
 import android.view.inputmethod.InputMethodManager
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.Spinner
 import android.widget.TextView
 
+/**
+ * Main control surface for Video Keyboard.
+ *
+ * A compact three-destination layout keeps keyboard styling, video backgrounds,
+ * and battery announcements separate instead of putting every control in one long page.
+ */
 class MainActivity : Activity() {
+    private lateinit var pageHost: FrameLayout
     private lateinit var status: TextView
+    private lateinit var videoStatus: TextView
     private lateinit var lowMessage: EditText
     private lateinit var chargingMessage: EditText
     private lateinit var fullMessage: EditText
+    private val navItems = mutableMapOf<String, TextView>()
+    private var currentTab = TAB_STUDIO
+
+    private val background = Color.rgb(8, 15, 30)
+    private val surface = Color.rgb(17, 28, 49)
+    private val surfaceRaised = Color.rgb(24, 39, 65)
+    private val accent = Color.rgb(0, 190, 255)
+    private val muted = Color.rgb(155, 174, 201)
+    private val foreground = Color.rgb(239, 246, 255)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(24, 24, 24, 24)
-        }
-        status = TextView(this).apply {
-            text = "Choose a video for your keyboard background. Customize its 3D keycaps and optional spoken battery alerts below."
-            textSize = 16f
-            gravity = Gravity.CENTER
-        }
-        val choose = Button(this).apply {
-            text = "Choose offline video"
-            setOnClickListener {
-                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                    addCategory(Intent.CATEGORY_OPENABLE)
-                    type = "video/*"
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
-                }
-                startActivityForResult(intent, REQUEST_VIDEO)
-            }
-        }
-        val enable = Button(this).apply {
-            text = "Enable keyboard"
-            setOnClickListener {
-                (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker()
-            }
-        }
+        window.statusBarColor = background
+        window.navigationBarColor = background
+        window.decorView.systemUiVisibility = 0
 
-        root.addView(status)
-        root.addView(choose)
-        root.addView(enable)
-        root.addView(sectionTitle("3D Floating Keys"))
-        root.addView(label("Keycap material"))
-        val styles = listOf("Mechanical 3D", "Glass 3D", "Neon 3D", "Soft 3D")
-        val styleValues = listOf(
-            KeyboardKeysView.STYLE_MECHANICAL,
-            KeyboardKeysView.STYLE_GLASS,
-            KeyboardKeysView.STYLE_NEON,
-            KeyboardKeysView.STYLE_SOFT
-        )
-        val styleSpinner = Spinner(this).apply {
-            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, styles)
-            val selected = styleValues.indexOf(prefs.getString(KEY_3D_STYLE, KeyboardKeysView.STYLE_MECHANICAL))
-            setSelection(selected.coerceAtLeast(0))
-            onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
-                override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
-                override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
-                    prefs.edit().putString(KEY_3D_STYLE, styleValues[position]).apply()
-                    status.text = "3D style saved. Reopen the keyboard to apply the new material."
-                }
-            }
+        val shell = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(background)
         }
-        root.addView(styleSpinner)
-        root.addView(label("3D key height"))
-        val depthLabel = label("Key depth: ${prefs.getInt(KEY_3D_DEPTH, 9)}")
-        root.addView(depthLabel)
-        root.addView(SeekBar(this).apply {
-            max = 15
-            progress = (prefs.getInt(KEY_3D_DEPTH, 9) - 3).coerceIn(0, 15)
-            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                    val value = progress + 3
-                    depthLabel.text = "Key depth: $value"
-                    if (fromUser) prefs.edit().putInt(KEY_3D_DEPTH, value).apply()
-                }
-                override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
-                override fun onStopTrackingTouch(seekBar: SeekBar?) {
-                    status.text = "3D depth saved. Reopen the keyboard to apply the new height."
-                }
+        shell.addView(buildTopBar(), LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(64)
+        ))
+        pageHost = FrameLayout(this)
+        shell.addView(pageHost, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
+        ))
+        shell.addView(buildBottomNavigation(), LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(68)
+        ))
+        setContentView(shell)
+        showTab(TAB_STUDIO)
+    }
+
+    private fun buildTopBar(): View {
+        val bar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(20), 0, dp(20), 0)
+            setBackgroundColor(background)
+        }
+        val mark = TextView(this).apply {
+            text = "▶"
+            textSize = 21f
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            background = rounded(accent, 16)
+        }
+        bar.addView(mark, LinearLayout.LayoutParams(dp(40), dp(40)))
+        val title = TextView(this).apply {
+            text = "Video Keyboard"
+            textSize = 19f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(foreground)
+            setPadding(dp(12), 0, 0, 0)
+        }
+        bar.addView(title, LinearLayout.LayoutParams(0, -2, 1f))
+        val settings = TextView(this).apply {
+            text = "⚙"
+            textSize = 25f
+            gravity = Gravity.CENTER
+            setTextColor(foreground)
+            contentDescription = "Open settings"
+            setOnClickListener { showTab(TAB_SETTINGS) }
+        }
+        bar.addView(settings, LinearLayout.LayoutParams(dp(44), dp(48)))
+        return bar
+    }
+
+    private fun buildBottomNavigation(): View {
+        val nav = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(8), dp(6), dp(8), dp(6))
+            background = rounded(surface, 20)
+        }
+        listOf(
+            TAB_STUDIO to "⌘\nStudio",
+            TAB_BACKGROUNDS to "▣\nBackgrounds",
+            TAB_SETTINGS to "⚙\nSettings"
+        ).forEach { (tab, label) ->
+            val item = TextView(this).apply {
+                text = label
+                textSize = 12f
+                gravity = Gravity.CENTER
+                setLineSpacing(dp(2).toFloat(), 1f)
+                setPadding(dp(4), dp(4), dp(4), dp(4))
+                isClickable = true
+                isFocusable = true
+                contentDescription = tab
+                setOnClickListener { showTab(tab) }
+            }
+            navItems[tab] = item
+            nav.addView(item, LinearLayout.LayoutParams(0, -1, 1f))
+        }
+        return nav
+    }
+
+    private fun showTab(tab: String) {
+        currentTab = tab
+        navItems.forEach { (name, view) ->
+            val selected = name == tab
+            view.setTextColor(if (selected) accent else muted)
+            view.typeface = Typeface.create("sans-serif-medium", if (selected) Typeface.BOLD else Typeface.NORMAL)
+            view.background = if (selected) rounded(Color.rgb(21, 54, 82), 14) else null
+        }
+        pageHost.removeAllViews()
+        val page = when (tab) {
+            TAB_BACKGROUNDS -> buildBackgroundsPage()
+            TAB_SETTINGS -> buildSettingsPage()
+            else -> buildStudioPage()
+        }
+        pageHost.addView(page)
+    }
+
+    private fun pageScroll(content: LinearLayout): View {
+        return ScrollView(this).apply {
+            clipToPadding = false
+            isFillViewport = true
+            setPadding(dp(18), dp(14), dp(18), dp(22))
+            addView(content)
+        }
+    }
+
+    private fun pageColumn(): LinearLayout = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+    }
+
+    private fun buildStudioPage(): View {
+        val page = pageColumn()
+        page.addView(heading("Keyboard Studio", "Design your keyboard experience"))
+        page.addView(card {
+            addView(label("YOUR KEYBOARD", 11, muted, true))
+            addView(TextView(this@MainActivity).apply {
+                text = "3D Floating Keys"
+                textSize = 22f
+                typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+                setTextColor(foreground)
+                setPadding(0, dp(5), 0, dp(3))
+            })
+            addView(label("Raised keycaps • tactile press animation • video beneath", 13, muted))
+            addView(primaryButton("Enable / switch keyboard") {
+                (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker()
             })
         })
+        page.addView(sectionHeading("Choose a keycap finish"))
+        val styles = listOf(
+            "Mechanical" to KeyboardKeysView.STYLE_MECHANICAL,
+            "Glass" to KeyboardKeysView.STYLE_GLASS,
+            "Neon" to KeyboardKeysView.STYLE_NEON,
+            "Soft" to KeyboardKeysView.STYLE_SOFT
+        )
+        val selected = getSharedPreferences(PREFS, MODE_PRIVATE)
+            .getString(KEY_3D_STYLE, KeyboardKeysView.STYLE_MECHANICAL)
+        val styleRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        styles.forEach { (name, value) ->
+            val tile = TextView(this).apply {
+                text = name
+                textSize = 12f
+                gravity = Gravity.CENTER
+                setTextColor(if (selected == value) Color.WHITE else muted)
+                background = rounded(if (selected == value) Color.rgb(0, 91, 142) else surfaceRaised, 14)
+                setPadding(dp(5), dp(15), dp(5), dp(15))
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_3D_STYLE, value).apply()
+                    showTab(TAB_STUDIO)
+                    status.text = "$name 3D finish saved. Reopen the keyboard to apply it."
+                }
+            }
+            styleRow.addView(tile, LinearLayout.LayoutParams(0, dp(52), 1f).apply {
+                marginEnd = dp(6)
+            })
+        }
+        page.addView(styleRow)
+        page.addView(card {
+            addView(label("KEY DEPTH", 11, muted, true))
+            val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
+            val depthValue = prefs.getInt(KEY_3D_DEPTH, 9).coerceIn(3, 18)
+            val depthText = label("Depth: $depthValue", 15, foreground, true)
+            addView(depthText)
+            addView(SeekBar(this@MainActivity).apply {
+                max = 15
+                progress = depthValue - 3
+                progressTintList = android.content.res.ColorStateList.valueOf(accent)
+                thumbTintList = android.content.res.ColorStateList.valueOf(accent)
+                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                        val value = progress + 3
+                        depthText.text = "Depth: $value"
+                        if (fromUser) prefs.edit().putInt(KEY_3D_DEPTH, value).apply()
+                    }
+                    override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+                    override fun onStopTrackingTouch(seekBar: SeekBar?) {
+                        status.text = "Key depth saved. Reopen the keyboard to apply it."
+                    }
+                })
+            })
+        })
+        page.addView(label("Your settings are saved automatically. Reopen the keyboard after changing its finish or depth.", 12, muted))
+        status = label("", 12, accent)
+        page.addView(status)
+        return pageScroll(page)
+    }
 
-        root.addView(sectionTitle("Battery Voice Assistant"))
-        root.addView(label("Low battery message (default: 20% or lower)"))
-        lowMessage = messageField(prefs.getString(KEY_LOW_MESSAGE, DEFAULT_LOW_MESSAGE)!!)
-        root.addView(lowMessage)
-        root.addView(label("Charger connected message"))
-        chargingMessage = messageField(prefs.getString(KEY_CHARGING_MESSAGE, DEFAULT_CHARGING_MESSAGE)!!)
-        root.addView(chargingMessage)
-        root.addView(label("Fully charged message (repeats every 5 seconds until unplugged)"))
-        fullMessage = messageField(prefs.getString(KEY_FULL_MESSAGE, DEFAULT_FULL_MESSAGE)!!)
-        root.addView(fullMessage)
-        root.addView(Button(this).apply {
-            text = "Save battery messages"
-            setOnClickListener {
-                prefs.edit()
-                    .putString(KEY_LOW_MESSAGE, lowMessage.text.toString().trim().ifEmpty { DEFAULT_LOW_MESSAGE })
-                    .putString(KEY_CHARGING_MESSAGE, chargingMessage.text.toString().trim().ifEmpty { DEFAULT_CHARGING_MESSAGE })
-                    .putString(KEY_FULL_MESSAGE, fullMessage.text.toString().trim().ifEmpty { DEFAULT_FULL_MESSAGE })
-                    .apply()
-                status.text = "Battery announcement messages saved."
-            }
+    private fun buildBackgroundsPage(): View {
+        val page = pageColumn()
+        page.addView(heading("Backgrounds", "Put your own video behind the keys"))
+        page.addView(card {
+            addView(label("CURRENT BACKGROUND", 11, muted, true))
+            val saved = getSharedPreferences(PREFS, MODE_PRIVATE).getString(KEY_VIDEO_URI, null)
+            videoStatus = label(if (saved == null) "No video selected yet" else "A video background is saved", 16, foreground, true)
+            addView(videoStatus)
+            addView(label("Choose a video from your device. The keyboard loops it silently beneath the 3D keycaps.", 13, muted))
+            addView(primaryButton("Choose offline video") { openVideoPicker() })
         })
-        root.addView(Button(this).apply {
-            text = "Start Battery Voice Assistant"
-            setOnClickListener {
+        page.addView(card {
+            addView(label("VIDEO GUIDELINES", 11, muted, true))
+            addView(label("• Short looping clips work best\n• Landscape or portrait videos are supported\n• Video audio is muted while typing\n• You can replace the video whenever you like", 13, foreground))
+        })
+        page.addView(label("Online video backgrounds are not yet exposed in this build; this screen currently manages local videos.", 12, muted))
+        return pageScroll(page)
+    }
+
+    private fun buildSettingsPage(): View {
+        val page = pageColumn()
+        page.addView(heading("Settings", "Keyboard and battery assistant preferences"))
+        page.addView(card {
+            addView(label("BATTERY VOICE ASSISTANT", 11, muted, true))
+            addView(label("Customize the spoken alerts. Monitoring runs as a foreground service when started.", 13, muted))
+            addView(label("Low battery message · 20% or below", 12, foreground, true))
+            lowMessage = messageField(getSavedMessage(KEY_LOW_MESSAGE, DEFAULT_LOW_MESSAGE))
+            addView(lowMessage)
+            addView(label("Charger connected", 12, foreground, true))
+            chargingMessage = messageField(getSavedMessage(KEY_CHARGING_MESSAGE, DEFAULT_CHARGING_MESSAGE))
+            addView(chargingMessage)
+            addView(label("Fully charged · repeats every 5 seconds until unplugged", 12, foreground, true))
+            fullMessage = messageField(getSavedMessage(KEY_FULL_MESSAGE, DEFAULT_FULL_MESSAGE))
+            addView(fullMessage)
+            addView(secondaryButton("Save voice messages") {
                 saveBatteryMessages()
-                val serviceIntent = Intent(this@MainActivity, BatteryVoiceService::class.java)
-                if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(serviceIntent) else startService(serviceIntent)
-                status.text = "Battery Voice Assistant is running. Keep its notification visible while it monitors battery status."
-            }
-        })
-        root.addView(Button(this).apply {
-            text = "Stop Battery Voice Assistant"
-            setOnClickListener {
+                status.text = "Battery announcement messages saved."
+            })
+            addView(primaryButton("Start Battery Voice Assistant") {
+                saveBatteryMessages()
+                val intent = Intent(this@MainActivity, BatteryVoiceService::class.java)
+                if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
+                status.text = "Battery Voice Assistant started."
+            })
+            addView(secondaryButton("Stop Battery Voice Assistant") {
                 stopService(Intent(this@MainActivity, BatteryVoiceService::class.java))
                 status.text = "Battery Voice Assistant stopped."
-            }
+            })
         })
-        setContentView(ScrollView(this).apply { addView(root) })
+        status = label("", 12, accent)
+        page.addView(status)
+        page.addView(card {
+            addView(label("ABOUT VIDEO KEYBOARD", 11, muted, true))
+            addView(label("A video-backed Android keyboard with customizable 3D keycaps. No AI writing assistant.", 13, foreground))
+        })
+        return pageScroll(page)
     }
+
+    private fun heading(title: String, subtitle: String): View {
+        val group = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(4), 0, dp(16))
+        }
+        group.addView(TextView(this).apply {
+            text = title
+            textSize = 25f
+            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            setTextColor(foreground)
+        })
+        group.addView(label(subtitle, 13, muted))
+        return group
+    }
+
+    private fun sectionHeading(value: String): View = TextView(this).apply {
+        text = value
+        textSize = 16f
+        typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+        setTextColor(foreground)
+        setPadding(0, dp(18), 0, dp(10))
+    }
+
+    private fun card(build: LinearLayout.() -> Unit): View {
+        val layout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(15), dp(16), dp(15))
+            background = rounded(surface, 18)
+            build()
+        }
+        return layout.apply {
+            val lp = LinearLayout.LayoutParams(-1, -2)
+            lp.bottomMargin = dp(14)
+            layoutParams = lp
+        }
+    }
+
+    private fun label(value: String, size: Int = 14, color: Int = foreground, bold: Boolean = false): TextView =
+        TextView(this).apply {
+            text = value
+            textSize = size.toFloat()
+            setTextColor(color)
+            if (bold) typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            setPadding(0, dp(3), 0, dp(7))
+        }
+
+    private fun primaryButton(text: String, action: () -> Unit): Button = Button(this).apply {
+        this.text = text
+        isAllCaps = false
+        textSize = 14f
+        setTextColor(Color.WHITE)
+        background = rounded(accent, 14)
+        setOnClickListener { action() }
+        val lp = LinearLayout.LayoutParams(-1, dp(50))
+        lp.topMargin = dp(10)
+        layoutParams = lp
+    }
+
+    private fun secondaryButton(text: String, action: () -> Unit): Button = Button(this).apply {
+        this.text = text
+        isAllCaps = false
+        textSize = 14f
+        setTextColor(foreground)
+        background = rounded(surfaceRaised, 14)
+        setOnClickListener { action() }
+        val lp = LinearLayout.LayoutParams(-1, dp(48))
+        lp.topMargin = dp(8)
+        layoutParams = lp
+    }
+
+    private fun messageField(value: String): EditText = EditText(this).apply {
+        setText(value)
+        textSize = 14f
+        setTextColor(foreground)
+        setHintTextColor(muted)
+        minLines = 2
+        maxLines = 4
+        setSingleLine(false)
+        setPadding(dp(12), dp(8), dp(12), dp(8))
+        background = rounded(surfaceRaised, 12)
+        val lp = LinearLayout.LayoutParams(-1, -2)
+        lp.bottomMargin = dp(8)
+        layoutParams = lp
+    }
+
+    private fun rounded(color: Int, radius: Int): GradientDrawable =
+        GradientDrawable().apply {
+            setColor(color)
+            cornerRadius = dp(radius).toFloat()
+        }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
+
+    private fun getSavedMessage(key: String, fallback: String): String =
+        getSharedPreferences(PREFS, MODE_PRIVATE).getString(key, fallback) ?: fallback
 
     private fun saveBatteryMessages() {
         getSharedPreferences(PREFS, MODE_PRIVATE).edit()
@@ -145,25 +402,13 @@ class MainActivity : Activity() {
             .apply()
     }
 
-    private fun sectionTitle(value: String) = TextView(this).apply {
-        text = value
-        textSize = 20f
-        setPadding(0, 28, 0, 8)
-    }
-
-    private fun label(value: String) = TextView(this).apply {
-        text = value
-        textSize = 14f
-        setPadding(0, 12, 0, 4)
-    }
-
-    private fun messageField(value: String) = EditText(this).apply {
-        setText(value)
-        textSize = 15f
-        minLines = 2
-        maxLines = 4
-        setSingleLine(false)
-        hint = "Enter the message to speak"
+    private fun openVideoPicker() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "video/*"
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+        }
+        startActivityForResult(intent, REQUEST_VIDEO)
     }
 
     @Deprecated("Deprecated by Android; retained for broad device compatibility")
@@ -175,7 +420,8 @@ class MainActivity : Activity() {
                 contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
             } catch (_: SecurityException) { }
             getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_VIDEO_URI, uri.toString()).apply()
-            status.text = "Video saved. Enable Video Keyboard in Android Settings, then select it as your current keyboard."
+            if (currentTab != TAB_BACKGROUNDS) showTab(TAB_BACKGROUNDS) else showTab(TAB_BACKGROUNDS)
+            status.text = "Video background saved."
         }
     }
 
@@ -191,5 +437,8 @@ class MainActivity : Activity() {
         const val DEFAULT_LOW_MESSAGE = "Hey Mr Jusu, this is the right time to charge now."
         const val DEFAULT_CHARGING_MESSAGE = "I'm charging now. Don't worry, I'll inform you when I'm full."
         const val DEFAULT_FULL_MESSAGE = "Hey Mr Jusu, are you there? I'm full now!"
+        const val TAB_STUDIO = "Studio"
+        const val TAB_BACKGROUNDS = "Backgrounds"
+        const val TAB_SETTINGS = "Settings"
     }
 }
