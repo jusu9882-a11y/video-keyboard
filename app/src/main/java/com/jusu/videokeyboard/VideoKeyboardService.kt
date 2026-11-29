@@ -77,7 +77,7 @@ class VideoKeyboardService : InputMethodService() {
                 player?.prepare()
             }
             videoSurface?.let { surface ->
-                if (player?.videoTextureView !== surface) player?.setVideoTextureView(surface)
+                player?.setVideoTextureView(surface)
             }
         }
         player?.playWhenReady = true
