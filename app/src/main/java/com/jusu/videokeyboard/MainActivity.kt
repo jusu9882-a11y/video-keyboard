@@ -38,25 +38,25 @@ class MainActivity : Activity() {
     private val navItems = mutableMapOf<String, TextView>()
     private var currentTab = TAB_STUDIO
 
-    private val background = Color.rgb(8, 15, 30)
-    private val surface = Color.rgb(17, 28, 49)
-    private val surfaceRaised = Color.rgb(24, 39, 65)
-    private val accent = Color.rgb(0, 190, 255)
-    private val muted = Color.rgb(155, 174, 201)
-    private val foreground = Color.rgb(239, 246, 255)
+    private val appBackground = Color.rgb(8, 15, 30)
+    private val surfaceColor = Color.rgb(17, 28, 49)
+    private val raisedSurfaceColor = Color.rgb(24, 39, 65)
+    private val accentColor = Color.rgb(0, 190, 255)
+    private val textMutedColor = Color.rgb(155, 174, 201)
+    private val textPrimaryColor = Color.rgb(239, 246, 255)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = background
-        window.navigationBarColor = background
+        window.statusBarColor = appBackground
+        window.navigationBarColor = appBackground
         window.decorView.systemUiVisibility = 0
 
         val root = FrameLayout(this).apply {
-            setBackgroundColor(this@MainActivity.background)
+            setBackgroundColor(this@MainActivity.appBackground)
         }
         val shell = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(this@MainActivity.background)
+            setBackgroundColor(this@MainActivity.appBackground)
         }
         shell.addView(buildTopBar(), LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, dp(64)
@@ -82,7 +82,7 @@ class MainActivity : Activity() {
      */
     private fun showSplashOverlay(root: FrameLayout) {
         val splash = FrameLayout(this).apply {
-            setBackgroundColor(background)
+            setBackgroundColor(appBackground)
             isClickable = true
             isFocusable = true
             contentDescription = "Video Keyboard. Powered by JUSU TECH TEAM"
@@ -97,7 +97,7 @@ class MainActivity : Activity() {
             textSize = 38f
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
-            background = rounded(accent, 28)
+            background = rounded(accentColor, 28)
             elevation = dp(12).toFloat()
         }
         brand.addView(mark, LinearLayout.LayoutParams(dp(88), dp(88)).apply {
@@ -107,7 +107,7 @@ class MainActivity : Activity() {
             text = "Video Keyboard"
             textSize = 27f
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-            setTextColor(foreground)
+            setTextColor(textPrimaryColor)
             gravity = Gravity.CENTER
         })
         brand.addView(TextView(this).apply {
@@ -115,7 +115,7 @@ class MainActivity : Activity() {
             textSize = 11f
             letterSpacing = 0.22f
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-            setTextColor(muted)
+            setTextColor(textMutedColor)
             gravity = Gravity.CENTER
             setPadding(0, dp(30), 0, dp(7))
         })
@@ -148,21 +148,21 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(20), 0, dp(20), 0)
-            setBackgroundColor(background)
+            setBackgroundColor(appBackground)
         }
         val mark = TextView(this).apply {
             text = "▶"
             textSize = 21f
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
-            background = rounded(accent, 16)
+            background = rounded(accentColor, 16)
         }
         bar.addView(mark, LinearLayout.LayoutParams(dp(40), dp(40)))
         val title = TextView(this).apply {
             text = "Video Keyboard"
             textSize = 19f
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setTextColor(foreground)
+            setTextColor(textPrimaryColor)
             setPadding(dp(12), 0, 0, 0)
         }
         bar.addView(title, LinearLayout.LayoutParams(0, -2, 1f))
@@ -170,7 +170,7 @@ class MainActivity : Activity() {
             text = "⚙"
             textSize = 25f
             gravity = Gravity.CENTER
-            setTextColor(foreground)
+            setTextColor(textPrimaryColor)
             contentDescription = "Open settings"
             setOnClickListener { showTab(TAB_SETTINGS) }
         }
@@ -183,7 +183,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
             setPadding(dp(8), dp(6), dp(8), dp(6))
-            background = rounded(surface, 20)
+            background = rounded(surfaceColor, 20)
         }
         listOf(
             TAB_STUDIO to "⌘\nStudio",
@@ -211,7 +211,7 @@ class MainActivity : Activity() {
         currentTab = tab
         navItems.forEach { (name, view) ->
             val selected = name == tab
-            view.setTextColor(if (selected) accent else muted)
+            view.setTextColor(if (selected) accent else textMutedColor)
             view.typeface = Typeface.create("sans-serif-medium", if (selected) Typeface.BOLD else Typeface.NORMAL)
             view.background = if (selected) rounded(Color.rgb(21, 54, 82), 14) else null
         }
@@ -246,7 +246,7 @@ class MainActivity : Activity() {
                 text = "3D Floating Keys"
                 textSize = 22f
                 typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-                setTextColor(foreground)
+                setTextColor(textPrimaryColor)
                 setPadding(0, dp(5), 0, dp(3))
             })
             addView(label("Raised keycaps • tactile press animation • video beneath", 13, muted))
@@ -269,7 +269,7 @@ class MainActivity : Activity() {
                 text = name
                 textSize = 12f
                 gravity = Gravity.CENTER
-                setTextColor(if (selected == value) Color.WHITE else muted)
+                setTextColor(if (selected == value) Color.WHITE else textMutedColor)
                 background = rounded(if (selected == value) Color.rgb(0, 91, 142) else surfaceRaised, 14)
                 setPadding(dp(5), dp(15), dp(5), dp(15))
                 isClickable = true
@@ -294,8 +294,8 @@ class MainActivity : Activity() {
             addView(SeekBar(this@MainActivity).apply {
                 max = 15
                 progress = depthValue - 3
-                progressTintList = android.content.res.ColorStateList.valueOf(accent)
-                thumbTintList = android.content.res.ColorStateList.valueOf(accent)
+                progressTintList = android.content.res.ColorStateList.valueOf(accentColor)
+                thumbTintList = android.content.res.ColorStateList.valueOf(accentColor)
                 setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                     override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
                         val value = progress + 3
@@ -384,7 +384,7 @@ class MainActivity : Activity() {
             text = title
             textSize = 25f
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-            setTextColor(foreground)
+            setTextColor(textPrimaryColor)
         })
         group.addView(label(subtitle, 13, muted))
         return group
@@ -394,7 +394,7 @@ class MainActivity : Activity() {
         text = value
         textSize = 16f
         typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-        setTextColor(foreground)
+        setTextColor(textPrimaryColor)
         setPadding(0, dp(18), 0, dp(10))
     }
 
@@ -402,7 +402,7 @@ class MainActivity : Activity() {
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(15), dp(16), dp(15))
-            background = rounded(surface, 18)
+            background = rounded(surfaceColor, 18)
             build()
         }
         return layout.apply {
@@ -426,7 +426,7 @@ class MainActivity : Activity() {
         isAllCaps = false
         textSize = 14f
         setTextColor(Color.WHITE)
-        background = rounded(accent, 14)
+        background = rounded(accentColor, 14)
         setOnClickListener { action() }
         val lp = LinearLayout.LayoutParams(-1, dp(50))
         lp.topMargin = dp(10)
@@ -437,8 +437,8 @@ class MainActivity : Activity() {
         this.text = text
         isAllCaps = false
         textSize = 14f
-        setTextColor(foreground)
-        background = rounded(surfaceRaised, 14)
+        setTextColor(textPrimaryColor)
+        background = rounded(raisedSurfaceColor, 14)
         setOnClickListener { action() }
         val lp = LinearLayout.LayoutParams(-1, dp(48))
         lp.topMargin = dp(8)
@@ -448,13 +448,13 @@ class MainActivity : Activity() {
     private fun messageField(value: String): EditText = EditText(this).apply {
         setText(value)
         textSize = 14f
-        setTextColor(foreground)
+        setTextColor(textPrimaryColor)
         setHintTextColor(muted)
         minLines = 2
         maxLines = 4
         setSingleLine(false)
         setPadding(dp(12), dp(8), dp(12), dp(8))
-        background = rounded(surfaceRaised, 12)
+        background = rounded(raisedSurfaceColor, 12)
         val lp = LinearLayout.LayoutParams(-1, -2)
         lp.bottomMargin = dp(8)
         layoutParams = lp
