@@ -50,4 +50,4 @@ Android may restrict background services or speech availability according to dev
 
 ## Branded splash screen
 
-On launch, Video Keyboard displays a brief dark navy and cyan opening screen with the message **POWERED BY JUSU TECH TEAM**, then fades into the existing three-tab interface. The Studio, Backgrounds, and Settings layout is unchanged.
+On launch, Video Keyboard displays a brief dark navy and cyan opening screen with the message **POWERED BY JUSU TECH TEAM**, then fades into the existing three-tab interface. The splash remains visible briefly (about 1.6 seconds including its fade). The Studio, Backgrounds, and Settings layout is unchanged.
