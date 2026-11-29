@@ -38,7 +38,7 @@ class VideoKeyboardService : InputMethodService() {
                 "⌫" -> connection.deleteSurroundingText(1, 0)
                 "↵" -> connection.commitText("\n", 1)
                 "⇧" -> keyboard?.let { it.shifted = !it.shifted; it.invalidate() }
-                "🌐" -> requestHideSelf(0)
+                "🌐" -> switchToNextInputMethod(false)
                 " " -> connection.commitText(" ", 1)
                 else -> { val shifted = keyboard?.shifted == true; connection.commitText(if (shifted) key.uppercase() else key, 1); if (shifted) keyboard?.let { it.shifted = false; it.invalidate() } }
             }
