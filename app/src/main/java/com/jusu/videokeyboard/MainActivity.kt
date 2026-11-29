@@ -52,7 +52,7 @@ class MainActivity : Activity() {
 
         val shell = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(background)
+            setBackgroundColor(this@MainActivity.background)
         }
         shell.addView(buildTopBar(), LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, dp(64)
@@ -256,6 +256,8 @@ class MainActivity : Activity() {
             addView(label("• Short looping clips work best\n• Landscape or portrait videos are supported\n• Video audio is muted while typing\n• You can replace the video whenever you like", 13, foreground))
         })
         page.addView(label("Online video backgrounds are not yet exposed in this build; this screen currently manages local videos.", 12, muted))
+        status = label("", 12, accent)
+        page.addView(status)
         return pageScroll(page)
     }
 
@@ -420,7 +422,7 @@ class MainActivity : Activity() {
                 contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
             } catch (_: SecurityException) { }
             getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_VIDEO_URI, uri.toString()).apply()
-            if (currentTab != TAB_BACKGROUNDS) showTab(TAB_BACKGROUNDS) else showTab(TAB_BACKGROUNDS)
+            showTab(TAB_BACKGROUNDS)
             status.text = "Video background saved."
         }
     }
