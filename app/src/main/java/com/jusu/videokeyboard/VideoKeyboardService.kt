@@ -1,0 +1,98 @@
+package com.jusu.videokeyboard
+
+import android.inputmethodservice.InputMethodService
+import android.net.Uri
+import android.view.Gravity
+import android.view.View
+import android.view.inputmethod.EditorInfo
+import android.widget.FrameLayout
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
+
+class VideoKeyboardService : InputMethodService() {
+    private var player: ExoPlayer? = null
+    private var playerView: PlayerView? = null
+    private var keyboard: KeyboardKeysView? = null
+    private var root: FrameLayout? = null
+
+    override fun onCreateInputView(): View {
+        val container = FrameLayout(this)
+        container.setBackgroundColor(0xFF111827.toInt())
+
+        val video = PlayerView(this).apply {
+            useController = false
+            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+            setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
+            alpha = 1f
+        }
+        playerView = video
+        container.addView(video, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+
+        val keys = KeyboardKeysView(this) { key ->
+            val connection = currentInputConnection ?: return@KeyboardKeysView
+            when (key) {
+                "⌫" -> connection.deleteSurroundingText(1, 0)
+                "↵" -> connection.commitText("\n", 1)
+                "⇧" -> keys.shifted = !keys.shifted
+                "🌐" -> requestHideSelf(0)
+                " " -> connection.commitText(" ", 1)
+                else -> connection.commitText(if (keys.shifted) key.uppercase() else key, 1)
+            }
+        }
+        keyboard = keys
+        container.addView(keys, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+        root = container
+        return container
+    }
+
+    override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
+        super.onStartInputView(info, restarting)
+        startBackgroundVideo()
+    }
+
+    override fun onFinishInputView(finishingInput: Boolean) {
+        super.onFinishInputView(finishingInput)
+        player?.pause()
+    }
+
+    private fun startBackgroundVideo() {
+        val raw = getSharedPreferences(MainActivity.PREFS, MODE_PRIVATE)
+            .getString(MainActivity.KEY_VIDEO_URI, null) ?: return
+        val uri = Uri.parse(raw)
+        if (player == null) {
+            player = ExoPlayer.Builder(this).build().also { exo ->
+                exo.repeatMode = Player.REPEAT_MODE_ONE
+                exo.volume = 0f
+                playerView?.player = exo
+                exo.setMediaItem(MediaItem.fromUri(uri))
+                exo.prepare()
+            }
+        } else {
+            val current = player?.currentMediaItem?.localConfiguration?.uri
+            if (current != uri) {
+                player?.setMediaItem(MediaItem.fromUri(uri))
+                player?.prepare()
+            }
+        }
+        player?.playWhenReady = true
+    }
+
+    override fun onWindowHidden() {
+        player?.pause()
+        super.onWindowHidden()
+    }
+
+    override fun onDestroy() {
+        playerView?.player = null
+        player?.release()
+        player = null
+        super.onDestroy()
+    }
+}
