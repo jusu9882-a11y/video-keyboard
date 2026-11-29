@@ -2,33 +2,26 @@ package com.jusu.videokeyboard
 
 import android.inputmethodservice.InputMethodService
 import android.net.Uri
+import android.view.TextureView
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.FrameLayout
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.ui.AspectRatioFrameLayout
-import androidx.media3.ui.PlayerView
 
 class VideoKeyboardService : InputMethodService() {
     private var player: ExoPlayer? = null
-    private var playerView: PlayerView? = null
+    private var videoSurface: TextureView? = null
     private var keyboard: KeyboardKeysView? = null
 
     override fun onCreateInputView(): View {
         val container = FrameLayout(this)
         container.setBackgroundColor(0xFF111827.toInt())
 
-        val video = PlayerView(this).apply {
-            useController = false
-            setSurfaceType(PlayerView.SURFACE_TYPE_TEXTURE_VIEW)
-            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-            setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
-            alpha = 1f
-        }
-        playerView = video
-        container.addView(video, FrameLayout.LayoutParams(
+        val texture = TextureView(this)
+        videoSurface = texture
+        container.addView(texture, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
         ))
 
@@ -36,17 +29,22 @@ class VideoKeyboardService : InputMethodService() {
             val connection = currentInputConnection ?: return@KeyboardKeysView
             when (key) {
                 "⌫" -> connection.deleteSurroundingText(1, 0)
-                "↵" -> connection.commitText("\n", 1)
+                "↵" -> connection.commitText("\\n", 1)
                 "⇧" -> keyboard?.let { it.shifted = !it.shifted; it.invalidate() }
                 "🌐" -> switchToNextInputMethod(false)
                 " " -> connection.commitText(" ", 1)
-                else -> { val shifted = keyboard?.shifted == true; connection.commitText(if (shifted) key.uppercase() else key, 1); if (shifted) keyboard?.let { it.shifted = false; it.invalidate() } }
+                else -> {
+                    val shifted = keyboard?.shifted == true
+                    connection.commitText(if (shifted) key.uppercase() else key, 1)
+                    if (shifted) keyboard?.let { it.shifted = false; it.invalidate() }
+                }
             }
         }
         keyboard = keys
         container.addView(keys, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
         ))
+        player?.setVideoTextureView(texture)
         return container
     }
 
@@ -68,7 +66,7 @@ class VideoKeyboardService : InputMethodService() {
             player = ExoPlayer.Builder(this).build().also { exo ->
                 exo.repeatMode = Player.REPEAT_MODE_ONE
                 exo.volume = 0f
-                playerView?.player = exo
+                videoSurface?.let(exo::setVideoTextureView)
                 exo.setMediaItem(MediaItem.fromUri(uri))
                 exo.prepare()
             }
@@ -77,6 +75,9 @@ class VideoKeyboardService : InputMethodService() {
             if (current != uri) {
                 player?.setMediaItem(MediaItem.fromUri(uri))
                 player?.prepare()
+            }
+            videoSurface?.let { surface ->
+                if (player?.videoTextureView !== surface) player?.setVideoTextureView(surface)
             }
         }
         player?.playWhenReady = true
@@ -88,9 +89,10 @@ class VideoKeyboardService : InputMethodService() {
     }
 
     override fun onDestroy() {
-        playerView?.player = null
+        player?.clearVideoTextureView(videoSurface)
         player?.release()
         player = null
+        videoSurface = null
         super.onDestroy()
     }
 }
