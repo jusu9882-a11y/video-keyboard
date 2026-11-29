@@ -2,7 +2,6 @@ package com.jusu.videokeyboard
 
 import android.inputmethodservice.InputMethodService
 import android.net.Uri
-import android.view.Gravity
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.FrameLayout
@@ -16,7 +15,6 @@ class VideoKeyboardService : InputMethodService() {
     private var player: ExoPlayer? = null
     private var playerView: PlayerView? = null
     private var keyboard: KeyboardKeysView? = null
-    private var root: FrameLayout? = null
 
     override fun onCreateInputView(): View {
         val container = FrameLayout(this)
@@ -38,17 +36,16 @@ class VideoKeyboardService : InputMethodService() {
             when (key) {
                 "⌫" -> connection.deleteSurroundingText(1, 0)
                 "↵" -> connection.commitText("\n", 1)
-                "⇧" -> keys.shifted = !keys.shifted
+                "⇧" -> keyboard?.let { it.shifted = !it.shifted; it.invalidate() }
                 "🌐" -> requestHideSelf(0)
                 " " -> connection.commitText(" ", 1)
-                else -> connection.commitText(if (keys.shifted) key.uppercase() else key, 1)
+                else -> { val shifted = keyboard?.shifted == true; connection.commitText(if (shifted) key.uppercase() else key, 1); if (shifted) keyboard?.let { it.shifted = false; it.invalidate() } }
             }
         }
         keyboard = keys
         container.addView(keys, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
         ))
-        root = container
         return container
     }
 
