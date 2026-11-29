@@ -13,10 +13,11 @@ An Android IME that renders a looping video as the keyboard surface, with the ke
 - Media3 ExoPlayer for video playback
 - A layered keyboard surface: video renderer underneath a transparent key layer
 - Android document picker for user-selected local videos
+- Optional direct HTTPS MP4/HLS streaming through Media3
 
 ## App navigation and interface
 
-The control app is organized into three focused destinations: **Studio** for 3D keycap finish and depth, **Backgrounds** for selecting a local video, and **Settings** for battery voice announcements. A persistent bottom navigation bar keeps these areas separate, with a compact header, dark high-contrast surfaces, and clear primary actions. The UI is built with native Android views and scales using density-independent dimensions. Online video selection is not yet available in this build; the Backgrounds screen clearly identifies the current local-video capability.
+The control app is organized into three focused destinations: **Studio** for 3D keycap finish and depth, **Backgrounds** for selecting a local video, and **Settings** for battery voice announcements. A persistent bottom navigation bar keeps these areas separate, with a compact header, dark high-contrast surfaces, and clear primary actions. The UI is built with native Android views and scales using density-independent dimensions. Online backgrounds accept direct HTTPS MP4 and HLS (.m3u8) stream URLs. Webpage URLs (including standard YouTube watch links) are not direct media streams. Online playback requires internet access; local video remains available offline.
 
 ## 3D Floating Keys
 
@@ -34,7 +35,7 @@ Open this project in Android Studio with a compatible Android SDK, or use Gradle
 ```
 
 ## Privacy
-The keyboard does not need network access for local video playback or text entry. Online video support should be opt-in and must use explicit user-selected sources.
+The keyboard requests internet permission so users can opt in by entering a direct HTTPS video stream. Local video playback and text entry remain available offline. Only the user-selected stream URL is used; the app does not crawl video sites.
 
 ## Battery Voice Assistant
 
@@ -50,4 +51,4 @@ Android may restrict background services or speech availability according to dev
 
 ## Branded splash screen
 
-On launch, Video Keyboard displays a brief dark navy and cyan opening screen with the message **POWERED BY JUSU TECH TEAM**, then fades into the existing three-tab interface. The splash remains visible briefly (about 1.6 seconds including its fade). The Studio, Backgrounds, and Settings layout is unchanged.
+On launch, Video Keyboard displays a brief dark navy and cyan opening screen with the message **POWERED BY JUSU TECH TEAM**, then fades into the existing three-tab interface. The splash remains visible briefly (five seconds including its fade). The Studio, Backgrounds, and Settings layout is unchanged.
