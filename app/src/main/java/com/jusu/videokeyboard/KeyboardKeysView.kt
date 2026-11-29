@@ -19,24 +19,26 @@ class KeyboardKeysView(context: Context, private val onKey: (String) -> Unit) : 
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = 0xFFFFFFFF.toInt()
         textAlign = Paint.Align.CENTER
-        textSize = 22f
+        textSize = 22f * resources.displayMetrics.density
     }
     private val bounds = mutableListOf<Pair<RectF, String>>()
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         bounds.clear()
-        val rowHeight = height / 4f
-        val gap = 5f * resources.displayMetrics.density
+        val rowHeight = height / rows.size.toFloat()
+        val gap = 4f * resources.displayMetrics.density
         rows.forEachIndexed { rowIndex, row ->
-            val unit = width / row.size.toFloat()
+            val weights = row.map { if (it == " ") 1.8f else 1f }
+            val total = weights.sum()
+            var x = 0f
             row.forEachIndexed { col, label ->
-                val extra = if (label == " ") 1.7f else 1f
-                val left = col * unit + gap / 2
-                val right = left + unit * extra - gap
-                val top = rowIndex * rowHeight + gap / 2
-                val rect = RectF(left, top, right.coerceAtMost(width - gap / 2), top + rowHeight - gap)
-                canvas.drawRoundRect(rect, 12f, 12f, keyPaint)
+                val cellWidth = width * weights[col] / total
+                val rect = RectF(x + gap / 2, rowIndex * rowHeight + gap / 2,
+                    x + cellWidth - gap / 2, (rowIndex + 1) * rowHeight - gap / 2)
+                x += cellWidth
+                val radius = 11f * resources.displayMetrics.density
+                canvas.drawRoundRect(rect, radius, radius, keyPaint)
                 val shown = if (shifted && label.length == 1) label.uppercase() else label
                 val baseline = rect.centerY() - (textPaint.ascent() + textPaint.descent()) / 2
                 canvas.drawText(shown, rect.centerX(), baseline, textPaint)
@@ -46,10 +48,20 @@ class KeyboardKeysView(context: Context, private val onKey: (String) -> Unit) : 
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (event.action == MotionEvent.ACTION_UP) {
-            bounds.firstOrNull { it.first.contains(event.x, event.y) }?.second?.let(onKey)
-            invalidate()
+        when (event.action) {
+            MotionEvent.ACTION_DOWN -> return true
+            MotionEvent.ACTION_UP -> {
+                bounds.firstOrNull { it.first.contains(event.x, event.y) }?.second?.let(onKey)
+                invalidate()
+                performClick()
+                return true
+            }
         }
+        return true
+    }
+
+    override fun performClick(): Boolean {
+        super.performClick()
         return true
     }
 }
