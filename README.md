@@ -14,6 +14,10 @@ An Android IME that renders a looping video as the keyboard surface, with the ke
 - A layered keyboard surface: video renderer underneath a transparent key layer
 - Android document picker for user-selected local videos
 
+## App navigation and interface
+
+The control app is organized into three focused destinations: **Studio** for 3D keycap finish and depth, **Backgrounds** for selecting a local video, and **Settings** for battery voice announcements. A persistent bottom navigation bar keeps these areas separate, with a compact header, dark high-contrast surfaces, and clear primary actions. The UI is built with native Android views and scales using density-independent dimensions. Online video selection is not yet available in this build; the Backgrounds screen clearly identifies the current local-video capability.
+
 ## 3D Floating Keys
 
 The keyboard now draws raised 3D keycaps directly on its Canvas layer, with extruded side faces, shaded top surfaces, edge highlights, and a press-down animation. The video remains on the TextureView beneath the key layer. Four selectable materials are provided: Mechanical 3D, Glass 3D, Neon 3D, and Soft 3D. The app also exposes a key-depth control. After changing material or depth, reopen the keyboard so the IME view reloads the saved settings.
