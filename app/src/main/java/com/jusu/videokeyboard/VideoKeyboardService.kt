@@ -2,8 +2,10 @@ package com.jusu.videokeyboard
 
 import android.inputmethodservice.InputMethodService
 import android.net.Uri
+import android.view.Gravity
 import android.view.TextureView
 import android.view.View
+import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.widget.FrameLayout
 import androidx.media3.common.MediaItem
@@ -14,6 +16,12 @@ class VideoKeyboardService : InputMethodService() {
     private var player: ExoPlayer? = null
     private var videoSurface: TextureView? = null
     private var keyboard: KeyboardKeysView? = null
+
+    /**
+     * An IME must remain an input panel, including on devices/orientations where
+     * Android would otherwise offer the fullscreen extract editor.
+     */
+    override fun onEvaluateFullscreenMode(): Boolean = false
 
     override fun onCreateInputView(): View {
         val container = FrameLayout(this)
@@ -50,6 +58,18 @@ class VideoKeyboardService : InputMethodService() {
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
+
+        // Keep the IME window bottom-docked and content-sized like a normal
+        // Android keyboard. The input view fills this window; it must not size
+        // the window itself to the full display.
+        window?.window?.let { imeWindow ->
+            imeWindow.setLayout(
+                WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.WRAP_CONTENT
+            )
+            imeWindow.setGravity(Gravity.BOTTOM)
+        }
+
         startBackgroundVideo()
     }
 
