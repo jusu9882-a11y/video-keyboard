@@ -1,10 +1,12 @@
 package com.jusu.videokeyboard
 
+import android.content.res.Configuration
 import android.inputmethodservice.InputMethodService
 import android.net.Uri
 import android.view.Gravity
 import android.view.TextureView
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.widget.FrameLayout
@@ -17,15 +19,36 @@ class VideoKeyboardService : InputMethodService() {
     private var videoSurface: TextureView? = null
     private var keyboard: KeyboardKeysView? = null
 
-    /**
-     * An IME must remain an input panel, including on devices/orientations where
-     * Android would otherwise offer the fullscreen extract editor.
-     */
     override fun onEvaluateFullscreenMode(): Boolean = false
 
+    /**
+     * Keep the IME panel at a normal keyboard height instead of allowing
+     * MATCH_PARENT children to expand a WRAP_CONTENT input window to the
+     * available display height.
+     */
+    private fun keyboardWindowHeightPx(): Int {
+        val density = resources.displayMetrics.density
+        val isLandscape = resources.configuration.orientation ==
+            Configuration.ORIENTATION_LANDSCAPE
+        val heightDp = if (isLandscape) {
+            220
+        } else {
+            (resources.configuration.screenHeightDp * 0.28f)
+                .toInt()
+                .coerceIn(250, 300)
+        }
+        return (heightDp * density).toInt()
+    }
+
     override fun onCreateInputView(): View {
-        val container = FrameLayout(this)
-        container.setBackgroundColor(0xFF111827.toInt())
+        val height = keyboardWindowHeightPx()
+        val container = FrameLayout(this).apply {
+            setBackgroundColor(0xFF111827.toInt())
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                height
+            )
+        }
 
         val texture = TextureView(this)
         videoSurface = texture
@@ -59,13 +82,11 @@ class VideoKeyboardService : InputMethodService() {
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
 
-        // Keep the IME window bottom-docked and content-sized like a normal
-        // Android keyboard. The input view fills this window; it must not size
-        // the window itself to the full display.
+        val height = keyboardWindowHeightPx()
         window?.window?.let { imeWindow ->
             imeWindow.setLayout(
                 WindowManager.LayoutParams.MATCH_PARENT,
-                WindowManager.LayoutParams.WRAP_CONTENT
+                height
             )
             imeWindow.setGravity(Gravity.BOTTOM)
         }
