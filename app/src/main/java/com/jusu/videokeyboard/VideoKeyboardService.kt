@@ -100,8 +100,10 @@ class VideoKeyboardService : InputMethodService() {
     }
 
     private fun startBackgroundVideo() {
-        val raw = getSharedPreferences(MainActivity.PREFS, MODE_PRIVATE)
-            .getString(MainActivity.KEY_VIDEO_URI, null) ?: return
+        val prefs = getSharedPreferences(MainActivity.PREFS, MODE_PRIVATE)
+        val raw = prefs.getString(MainActivity.KEY_VIDEO_URL, null)
+            ?: prefs.getString(MainActivity.KEY_VIDEO_URI, null)
+            ?: return
         val uri = Uri.parse(raw)
         if (player == null) {
             player = ExoPlayer.Builder(this).build().also { exo ->
